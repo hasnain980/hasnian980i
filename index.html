@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #05090d;
+    --panel: #0a141b;
+    --panel-border: #1c333f88;
+    --cyan: #6fe3ff;
+    --cyan-dim: #6fe3ff55;
+    --cyan-faint: #6fe3ff22;
+    --amber: #ffb15f;
+    --text: #d9edf5;
+    --text-dim: #74909d;
+    --anim-mult: 1;
+    --orb-scale: 1;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  @keyframes slideInTop{ from{ transform:translateY(-46px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  @keyframes slideInLeft{ from{ transform:translateX(-70px); opacity:0;} to{ transform:translateX(0); opacity:1;} }
+  @keyframes slideInRight{ from{ transform:translateX(70px); opacity:0;} to{ transform:translateX(0); opacity:1;} }
+  @keyframes slideInBottom{ from{ transform:translateY(50px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  @keyframes popOrb{ 0%{ transform:scale(0); opacity:0;} 100%{ transform:scale(var(--orb-scale, 1)); opacity:1;} }
+  body{
+    background:
+      radial-gradient(ellipse at 50% 0%, #0d222f 0%, var(--bg) 60%),
+      repeating-linear-gradient(0deg, #ffffff05 0px, #ffffff05 1px, transparent 1px, transparent 42px),
+      repeating-linear-gradient(90deg, #ffffff05 0px, #ffffff05 1px, transparent 1px, transparent 42px),
+      var(--bg);
+    color:var(--text);
+    font-family:'Rajdhani', sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  /* ---------- PRELAUNCH SCREEN ---------- */
+  #prelaunch{
+    position:fixed; inset:0; z-index:50;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--bg);
+    transition:opacity .5s ease;
+  }
+  #prelaunch input{
+    width:520px; max-width:80vw;
+    background:#0a141bcc; border:1px solid var(--panel-border); border-radius:14px;
+    padding:18px 22px; color:var(--text); font-family:'Rajdhani'; font-size:17px;
+    box-shadow:0 0 40px 4px var(--cyan-faint);
+  }
+  #prelaunch input:focus{ outline:none; border-color:var(--cyan-dim); }
+  #prelaunch input::placeholder{ color:var(--text-dim); }
+  #prelaunch.hidden{ opacity:0; pointer-events:none; }
+
+  body:not(.launched) .topbar,
+  body:not(.launched) .layout{
+    display:none;
+  }
+
+  /* ---------- ENTRANCE ANIMATIONS (play only once .launched is added; speed controlled by --anim-mult) ---------- */
+  /* Style: SLIDE (default) */
+  body.launched:not(.entrance-assemble):not(.entrance-fade) .topbar{
+    animation-name: slideInTop; animation-timing-function: cubic-bezier(.22,.7,.2,1); animation-fill-mode: both;
+    animation-duration: calc(1.5s * var(--anim-mult)); animation-delay: 0s;
+  }
+  body.launched:not(.entrance-assemble):not(.entrance-fade) .left-col{
+    animation-name: slideInLeft; animation-timing-function: cubic-bezier(.22,.7,.2,1); animation-fill-mode: both;
+    animation-duration: calc(1.7s * var(--anim-mult)); animation-delay: calc(.35s * var(--anim-mult));
+  }
+  body.launched:not(.entrance-assemble):not(.entrance-fade) .convo-panel{
+    animation-name: slideInRight; animation-timing-function: cubic-bezier(.22,.7,.2,1); animation-fill-mode: both;
+    animation-duration: calc(1.7s * var(--anim-mult)); animation-delay: calc(.35s * var(--anim-mult));
+  }
+  body.launched:not(.entrance-assemble):not(.entrance-fade) .orb-wrap{
+    animation-name: popOrb; animation-timing-function: cubic-bezier(.22,.7,.2,1); animation-fill-mode: both;
+    animation-duration: calc(2.4s * var(--anim-mult)); animation-delay: calc(1.2s * var(--anim-mult));
+  }
+  body.launched:not(.entrance-assemble):not(.entrance-fade) .assistant-name,
+  body.launched:not(.entrance-assemble):not(.entrance-fade) .assistant-state{
+    animation-name: slideInBottom; animation-timing-function: ease; animation-fill-mode: both;
+    animation-duration: calc(1.2s * var(--anim-mult)); animation-delay: calc(2.9s * var(--anim-mult));
+  }
+  body.launched:not(.entrance-assemble):not(.entrance-fade) .input-row{
+    animation-name: slideInBottom; animation-timing-function: ease; animation-fill-mode: both;
+    animation-duration: calc(1.2s * var(--anim-mult)); animation-delay: calc(3.1s * var(--anim-mult));
+  }
+
+  /* Style: ASSEMBLE — pieces fly in from random corners and snap together fast */
+  @keyframes flyInTL{ from{ transform:translate(-160px,-120px) rotate(-8deg); opacity:0;} to{ transform:translate(0,0) rotate(0); opacity:1;} }
+  @keyframes flyInTR{ from{ transform:translate(160px,-120px) rotate(8deg); opacity:0;} to{ transform:translate(0,0) rotate(0); opacity:1;} }
+  @keyframes flyInBL{ from{ transform:translate(-160px,120px) rotate(8deg); opacity:0;} to{ transform:translate(0,0) rotate(0); opacity:1;} }
+  @keyframes flyInBR{ from{ transform:translate(160px,120px) rotate(-8deg); opacity:0;} to{ transform:translate(0,0) rotate(0); opacity:1;} }
+  @keyframes snapOrb{ 0%{ transform:scale(0) rotate(-40deg); opacity:0;} 70%{ transform:scale(var(--orb-scale,1)) rotate(6deg); opacity:1;} 100%{ transform:scale(var(--orb-scale,1)) rotate(0); opacity:1;} }
+  body.launched.entrance-assemble .topbar{
+    animation-name: flyInTL; animation-timing-function: cubic-bezier(.2,.9,.3,1); animation-fill-mode: both;
+    animation-duration: calc(.9s * var(--anim-mult)); animation-delay: 0s;
+  }
+  body.launched.entrance-assemble .left-col{
+    animation-name: flyInBL; animation-timing-function: cubic-bezier(.2,.9,.3,1); animation-fill-mode: both;
+    animation-duration: calc(1s * var(--anim-mult)); animation-delay: calc(.2s * var(--anim-mult));
+  }
+  body.launched.entrance-assemble .convo-panel{
+    animation-name: flyInTR; animation-timing-function: cubic-bezier(.2,.9,.3,1); animation-fill-mode: both;
+    animation-duration: calc(1s * var(--anim-mult)); animation-delay: calc(.2s * var(--anim-mult));
+  }
+  body.launched.entrance-assemble .orb-wrap{
+    animation-name: snapOrb; animation-timing-function: cubic-bezier(.2,.9,.3,1); animation-fill-mode: both;
+    animation-duration: calc(1.3s * var(--anim-mult)); animation-delay: calc(.7s * var(--anim-mult));
+  }
+  body.launched.entrance-assemble .assistant-name,
+  body.launched.entrance-assemble .assistant-state{
+    animation-name: flyInBR; animation-timing-function: ease; animation-fill-mode: both;
+    animation-duration: calc(.7s * var(--anim-mult)); animation-delay: calc(1.7s * var(--anim-mult));
+  }
+  body.launched.entrance-assemble .input-row{
+    animation-name: slideInBottom; animation-timing-function: ease; animation-fill-mode: both;
+    animation-duration: calc(.7s * var(--anim-mult)); animation-delay: calc(1.9s * var(--anim-mult));
+  }
+
+  /* Style: FADE & RISE — gentle, minimal, everything together */
+  @keyframes fadeRise{ from{ transform:translateY(24px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  @keyframes fadeRiseOrb{ from{ transform:translateY(24px) scale(0.85); opacity:0;} to{ transform:translateY(0) scale(var(--orb-scale,1)); opacity:1;} }
+  body.launched.entrance-fade .topbar{
+    animation-name: fadeRise; animation-timing-function: ease-out; animation-fill-mode: both;
+    animation-duration: calc(1.4s * var(--anim-mult)); animation-delay: 0s;
+  }
+  body.launched.entrance-fade .left-col{
+    animation-name: fadeRise; animation-timing-function: ease-out; animation-fill-mode: both;
+    animation-duration: calc(1.4s * var(--anim-mult)); animation-delay: calc(.2s * var(--anim-mult));
+  }
+  body.launched.entrance-fade .convo-panel{
+    animation-name: fadeRise; animation-timing-function: ease-out; animation-fill-mode: both;
+    animation-duration: calc(1.4s * var(--anim-mult)); animation-delay: calc(.2s * var(--anim-mult));
+  }
+  body.launched.entrance-fade .orb-wrap{
+    animation-name: fadeRiseOrb; animation-timing-function: ease-out; animation-fill-mode: both;
+    animation-duration: calc(1.6s * var(--anim-mult)); animation-delay: calc(.5s * var(--anim-mult));
+  }
+  body.launched.entrance-fade .assistant-name,
+  body.launched.entrance-fade .assistant-state{
+    animation-name: fadeRise; animation-timing-function: ease-out; animation-fill-mode: both;
+    animation-duration: calc(1.2s * var(--anim-mult)); animation-delay: calc(1.4s * var(--anim-mult));
+  }
+  body.launched.entrance-fade .input-row{
+    animation-name: fadeRise; animation-timing-function: ease-out; animation-fill-mode: both;
+    animation-duration: calc(1.2s * var(--anim-mult)); animation-delay: calc(1.6s * var(--anim-mult));
+  }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 28px;
+    border-bottom:1px solid var(--panel-border);
+    background:#060d13cc;
+    backdrop-filter:blur(6px);
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand h1{
+    font-family:'Orbitron', sans-serif;
+    font-size:21px; letter-spacing:5px; color:var(--cyan);
+    text-shadow:0 0 14px var(--cyan-dim);
+  }
+  .status-dot{ width:8px; height:8px; border-radius:50%; background:#4dff8a; box-shadow:0 0 8px #4dff8a; display:inline-block; }
+  .status-pill{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-dim); }
+  .topbar-center{ display:flex; gap:22px; align-items:center; font-size:13px; color:var(--text-dim); }
+  .topbar-center b{ color:var(--text); font-weight:600; }
+  .version-tag{
+    font-family:'Orbitron', sans-serif; font-size:11px; color:var(--amber);
+    border:1px solid #ffb15f55; padding:3px 9px; border-radius:20px; letter-spacing:1px;
+  }
+
+  /* ---------- LAYOUT ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns: 300px 1fr 360px;
+    gap:20px;
+    padding:20px 28px 40px;
+  }
+  @media (max-width: 1150px){ .layout{ grid-template-columns: 1fr; } }
+
+  .panel{
+    background:linear-gradient(180deg, #0d1922cc, #0a141bcc);
+    border:1px solid var(--panel-border);
+    border-radius:12px;
+    padding:16px;
+    margin-bottom:18px;
+    position:relative;
+  }
+  .panel::before{
+    content:''; position:absolute; top:0; left:14px; right:14px; height:1px;
+    background:linear-gradient(90deg, transparent, var(--cyan-dim), transparent);
+  }
+  .panel h3{
+    font-size:12px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--text-dim); margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;
+    font-weight:600;
+  }
+  .stat-row{ margin-bottom:12px; }
+  .stat-label{ display:flex; justify-content:space-between; font-size:13px; color:var(--text-dim); margin-bottom:5px; }
+  .bar{ height:6px; background:#0f1c26; border-radius:4px; overflow:hidden; }
+  .bar-fill{ height:100%; background:linear-gradient(90deg, var(--cyan), #bff3ff); border-radius:4px; transition:width .5s ease; }
+  .stat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
+  .stat-box{ background:#0a161f; border:1px solid var(--panel-border); border-radius:8px; padding:8px; text-align:center; }
+  .stat-box .val{ font-family:'Orbitron'; font-size:14px; color:var(--cyan); }
+  .stat-box .lbl{ font-size:10px; color:var(--text-dim); margin-top:2px; }
+
+  .weather-temp{ font-family:'Orbitron'; font-size:32px; color:var(--text); }
+  .weather-loc{ color:var(--text-dim); font-size:13px; margin-top:2px;}
+  .weather-cond{ color:var(--text-dim); font-size:13px; margin-bottom:12px; }
+  .weather-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+
+  .link-btn{ cursor:pointer; color:var(--cyan); font-size:11px; letter-spacing:.5px; }
+
+  /* ---------- AUDIO SPECTRUM (real mic input) ---------- */
+  #audio-canvas{ width:100%; height:60px; display:block; border-radius:8px; background:#08121a; }
+
+  /* ---------- CENTER — ARC-REACTOR ORB ---------- */
+  .center-col{ display:flex; flex-direction:column; align-items:center; padding-top:6px; }
+  .orb-wrap{ position:relative; width:320px; height:320px; display:flex; align-items:center; justify-content:center; }
+
+  .tick-ring{
+    position:absolute; width:320px; height:320px; border-radius:50%;
+    background: repeating-conic-gradient(var(--cyan-dim) 0deg 2deg, transparent 2deg 9deg);
+    -webkit-mask: radial-gradient(circle, transparent 68%, black 69%, black 72%, transparent 73%);
+            mask: radial-gradient(circle, transparent 68%, black 69%, black 72%, transparent 73%);
+    animation: spin 40s linear infinite;
+  }
+  .wedge-ring{
+    position:absolute; width:250px; height:250px; border-radius:50%;
+    background: repeating-conic-gradient(var(--cyan-dim) 0deg 8deg, transparent 8deg 30deg);
+    -webkit-mask: radial-gradient(circle, transparent 55%, black 56%, black 66%, transparent 67%);
+            mask: radial-gradient(circle, transparent 55%, black 56%, black 66%, transparent 67%);
+    animation: spin-rev 26s linear infinite;
+  }
+  .thin-ring{
+    position:absolute; width:190px; height:190px; border-radius:50%;
+    border:1px dashed var(--cyan-dim);
+    animation: spin 14s linear infinite;
+  }
+  .core{
+    width:110px; height:110px; border-radius:50%;
+    background:
+      repeating-conic-gradient(#bff3ff33 0deg 6deg, transparent 6deg 24deg),
+      radial-gradient(circle at 35% 30%, #d8f7ff, var(--cyan) 42%, #12313f 78%);
+    box-shadow: 0 0 46px 8px var(--cyan-dim), inset 0 0 26px #ffffff33;
+    animation: pulse 3.2s ease-in-out infinite;
+    transition: background 0.6s ease, box-shadow 0.6s ease;
+  }
+  .orb-wrap.thinking .core{
+    background:
+      repeating-conic-gradient(#ffe3bf44 0deg 6deg, transparent 6deg 24deg),
+      radial-gradient(circle at 35% 30%, #ffe3bf, var(--amber) 42%, #3f2712 78%);
+    box-shadow: 0 0 55px 12px #ffb15f88, inset 0 0 26px #ffffff33;
+    animation: pulse 0.85s ease-in-out infinite;
+  }
+  .orb-wrap.thinking .tick-ring{ animation-duration:10s; }
+  .orb-wrap.thinking .wedge-ring{ animation-duration:6s; }
+  .orb-wrap.thinking .thin-ring{ animation-duration:3.5s; }
+  .orb-wrap.speaking .core{ animation: speak-pulse 0.35s ease-in-out infinite; }
+
+  /* Elements used only by some orb styles — hidden unless that style is active */
+  .wave-ring{
+    position:absolute; border-radius:50%; border:2px solid var(--cyan-dim);
+    display:none;
+  }
+  .hex-shape{
+    position:absolute; width:180px; height:180px; display:none;
+    background: conic-gradient(from 0deg, var(--cyan-dim), transparent, var(--cyan-dim), transparent, var(--cyan-dim), transparent);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    animation: spin 20s linear infinite;
+  }
+
+  @keyframes wavePulse{ 0%{ transform:scale(0.3); opacity:.8;} 100%{ transform:scale(1); opacity:0;} }
+
+  /* ---------- ORB STYLES (selectable in Settings) ---------- */
+  /* style-reactor = default, uses the base rules above as-is */
+
+  .orb-wrap.style-sphere .tick-ring,
+  .orb-wrap.style-sphere .wedge-ring,
+  .orb-wrap.style-sphere .thin-ring{ display:none; }
+  .orb-wrap.style-sphere .core{ width:170px; height:170px; }
+
+  .orb-wrap.style-rings .tick-ring,
+  .orb-wrap.style-rings .wedge-ring{ display:none; }
+  .orb-wrap.style-rings .thin-ring{
+    display:block; width:170px; height:170px; border-style:solid; animation-duration:20s;
+  }
+  .orb-wrap.style-rings::before, .orb-wrap.style-rings::after{
+    content:''; position:absolute; border-radius:50%; border:1px solid var(--cyan-dim);
+  }
+  .orb-wrap.style-rings::before{ width:240px; height:240px; animation: spin 30s linear infinite; }
+  .orb-wrap.style-rings::after{ width:290px; height:290px; animation: spin-rev 45s linear infinite; }
+
+  .orb-wrap.style-hex .tick-ring,
+  .orb-wrap.style-hex .wedge-ring,
+  .orb-wrap.style-hex .thin-ring{ display:none; }
+  .orb-wrap.style-hex .hex-shape{ display:block; }
+  .orb-wrap.style-hex .core{ width:90px; height:90px; }
+
+  .orb-wrap.style-wave .tick-ring,
+  .orb-wrap.style-wave .wedge-ring,
+  .orb-wrap.style-wave .thin-ring{ display:none; }
+  .orb-wrap.style-wave .wave-ring{
+    display:block; width:110px; height:110px; animation: wavePulse 2.4s ease-out infinite;
+  }
+  .orb-wrap.style-wave .wave-2{ animation-delay: 0.8s; }
+  .orb-wrap.style-wave .wave-3{ animation-delay: 1.6s; }
+  .orb-wrap.style-wave .core{ width:90px; height:90px; }
+
+  .orb-wrap.style-minimal .tick-ring,
+  .orb-wrap.style-minimal .wedge-ring,
+  .orb-wrap.style-minimal .thin-ring{ display:none; }
+  .orb-wrap.style-minimal .core{ width:50px; height:50px; box-shadow: 0 0 30px 6px var(--cyan-dim); }
+
+  @keyframes spin{ from{transform:rotate(0)} to{transform:rotate(360deg)} }
+  @keyframes spin-rev{ from{transform:rotate(360deg)} to{transform:rotate(0)} }
+  @keyframes pulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.05);} }
+  @keyframes speak-pulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.14);} }
+
+  .assistant-name{ font-family:'Orbitron'; font-size:28px; letter-spacing:8px; margin-top:24px; color:var(--text); }
+  .assistant-state{
+    margin-top:10px; font-size:13px; color:var(--cyan); display:flex; align-items:center; gap:8px;
+    border:1px solid var(--cyan-dim); padding:6px 14px; border-radius:20px;
+  }
+  .assistant-state .dot{ width:7px; height:7px; border-radius:50%; background:var(--cyan); box-shadow:0 0 6px var(--cyan); }
+
+  .input-row{ margin-top:32px; display:flex; gap:10px; width:100%; max-width:520px; }
+  .input-row input{
+    flex:1; background:#0a141bcc; border:1px solid var(--panel-border); border-radius:10px;
+    padding:12px 16px; color:var(--text); font-family:'Rajdhani'; font-size:15px;
+  }
+  .input-row input:focus{ outline:none; border-color:var(--cyan-dim); }
+  .icon-btn{
+    background:#0a141b; border:1px solid var(--panel-border); border-radius:10px;
+    width:46px; color:var(--cyan); cursor:pointer; font-size:16px;
+  }
+  .icon-btn:hover{ border-color:var(--cyan-dim); }
+  .icon-btn.mic-active{ background:#ffb15f; color:#3f2712; border-color:#ffb15f; animation:mic-pulse 1s ease-in-out infinite; }
+  @keyframes mic-pulse{ 0%,100%{ box-shadow:0 0 0 0 #ffb15f66; } 50%{ box-shadow:0 0 0 8px #ffb15f00; } }
+
+  /* ---------- RIGHT — CONVERSATION ---------- */
+  .convo-panel{ display:flex; flex-direction:column; height:calc(100vh - 110px); }
+  .convo-messages{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding-right:4px; }
+  .msg{ background:#0d1922; border:1px solid var(--panel-border); border-radius:10px; padding:10px 12px; font-size:14px; line-height:1.4; }
+  .msg.user{ background:#101c26; border-color:#20384588; align-self:flex-end; }
+  .msg .time{ font-size:10px; color:var(--text-dim); margin-top:6px; }
+  .convo-input{ display:flex; gap:8px; margin-top:14px; }
+  .convo-input input{
+    flex:1; background:#0a141b; border:1px solid var(--panel-border); border-radius:10px;
+    padding:10px 12px; color:var(--text); font-family:'Rajdhani'; font-size:14px;
+  }
+  .send-btn{
+    background:var(--cyan); color:#052027; border:none; border-radius:10px; width:42px; cursor:pointer; font-weight:700;
+  }
+
+  ::-webkit-scrollbar{ width:6px; }
+  ::-webkit-scrollbar-thumb{ background:#1c313d; border-radius:4px; }
+</style>
+</head>
+<body>
+
+<div id="prelaunch">
+  <input type="text" id="prelaunch-input" placeholder="Ask JARVIS anything..." autofocus>
+</div>
+
+<div id="settings-overlay" style="display:none; position:fixed; inset:0; z-index:100; background:#05090dee; backdrop-filter:blur(4px); align-items:center; justify-content:center;">
+  <div style="background:linear-gradient(180deg,#0d1922,#0a141b); border:1px solid var(--panel-border); border-radius:14px; padding:28px 32px; width:460px; max-width:90vw; max-height:85vh; overflow-y:auto;">
+    <h2 style="font-family:'Orbitron'; font-size:18px; letter-spacing:2px; color:var(--cyan); margin-bottom:20px;">SETTINGS</h2>
+
+    <div style="margin-bottom:18px;">
+      <div class="stat-label"><span>Orb Size</span><span id="orb-scale-val">100%</span></div>
+      <input type="range" id="setting-orb-scale" min="60" max="150" value="100" style="width:100%;">
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div class="stat-label"><span>Entrance Animation Speed</span><span id="anim-speed-val">Normal</span></div>
+      <input type="range" id="setting-anim-speed" min="50" max="250" value="100" style="width:100%;">
+      <div style="font-size:11px;color:var(--text-dim);margin-top:4px;">Left = faster, right = slower</div>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div class="stat-label"><span>JARVIS Volume</span><span id="voice-volume-val">100%</span></div>
+      <input type="range" id="setting-voice-volume" min="0" max="100" value="100" style="width:100%;">
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div class="stat-label"><span>Voice</span></div>
+      <select id="setting-voice-select" style="width:100%; background:#0a141b; color:var(--text); border:1px solid var(--panel-border); border-radius:8px; padding:8px;">
+        <option value="">System default</option>
+      </select>
+      <div style="font-size:11px;color:var(--text-dim);margin:8px 0 4px;">Voice Character (reshapes your installed voice — pitch/speed, not a different person)</div>
+      <select id="setting-voice-character" style="width:100%; background:#0a141b; color:var(--text); border:1px solid var(--panel-border); border-radius:8px; padding:8px;"></select>
+      <button id="test-voice-btn" class="link-btn" style="margin-top:8px; display:inline-block;">▶ Test voice</button>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div class="stat-label"><span>Color Theme</span></div>
+      <select id="setting-theme" style="width:100%; background:#0a141b; color:var(--text); border:1px solid var(--panel-border); border-radius:8px; padding:8px;"></select>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div class="stat-label"><span>Orb Style</span></div>
+      <select id="setting-orb-style" style="width:100%; background:#0a141b; color:var(--text); border:1px solid var(--panel-border); border-radius:8px; padding:8px;"></select>
+      <div id="orb-style-preview" style="width:100%; height:110px; display:flex; align-items:center; justify-content:center; margin-top:10px; background:#08121a; border-radius:10px; overflow:hidden;"></div>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div class="stat-label"><span>Entrance Animation Style</span></div>
+      <select id="setting-entrance-style" style="width:100%; background:#0a141b; color:var(--text); border:1px solid var(--panel-border); border-radius:8px; padding:8px;">
+        <option value="slide">Slide In (default) — panels glide in from the sides</option>
+        <option value="assemble">Assemble — pieces fly in from the corners and snap together</option>
+        <option value="fade">Fade & Rise — gentle, minimal fade upward</option>
+      </select>
+      <button id="preview-entrance-btn" class="link-btn" style="margin-top:8px; display:inline-block;">▶ Preview this animation</button>
+      <div id="entrance-preview-box" style="width:100%; height:90px; margin-top:10px; background:#08121a; border-radius:10px; position:relative; overflow:hidden; display:none;"></div>
+    </div>
+
+    <div style="margin-bottom:18px; display:flex; align-items:center; justify-content:space-between;">
+      <div>
+        <div style="font-size:14px;">Wake Word ("Hey JARVIS")</div>
+        <div style="font-size:11px;color:var(--text-dim);">Always listens in the background — needs mic permission</div>
+      </div>
+      <input type="checkbox" id="setting-wake-word" style="width:20px;height:20px;">
+    </div>
+
+    <div style="margin-bottom:18px; display:flex; align-items:center; justify-content:space-between;">
+      <div>
+        <div style="font-size:14px;">Start with Windows</div>
+        <div style="font-size:11px;color:var(--text-dim);" id="autostart-note">Only works from the built .exe</div>
+      </div>
+      <input type="checkbox" id="setting-autostart" style="width:20px;height:20px;">
+    </div>
+
+    <div style="margin-bottom:18px; font-size:12px; color:var(--text-dim);">
+      Closing the window now minimizes JARVIS to the system tray instead of quitting — right-click the tray icon to fully exit.
+    </div>
+
+    <div style="margin-bottom:22px; font-size:12px; color:var(--text-dim);">
+      Also reachable from your phone/tablet on the same WiFi at: <b id="lan-url-display" style="color:var(--cyan);">--</b>
+      <div style="margin-top:6px;">Wrong IP? Pick the right one: <select id="lan-ip-picker" style="background:#0a141b;color:var(--text);border:1px solid var(--panel-border);border-radius:6px;padding:4px;"></select></div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:26px;">
+      <button id="settings-save-btn" style="flex:1; background:var(--cyan); color:#052027; border:none; border-radius:10px; padding:10px; font-weight:700; cursor:pointer;">Save</button>
+      <button id="settings-close-btn" style="flex:1; background:none; border:1px solid var(--panel-border); color:var(--text-dim); border-radius:10px; padding:10px; cursor:pointer;">Cancel</button>
+    </div>
+
+    <div style="margin-top:14px; border-top:1px solid var(--panel-border); padding-top:14px;">
+      <div style="font-size:12px; color:var(--text-dim); margin-bottom:8px;">Changes to size/speed/voice/theme need a restart to fully apply.</div>
+      <button id="restart-app-btn" style="width:100%; background:none; border:1px solid var(--amber); color:var(--amber); border-radius:10px; padding:10px; cursor:pointer;">⟳ Restart App</button>
+    </div>
+  </div>
+</div>
+
+<div id="history-overlay" style="display:none; position:fixed; inset:0; z-index:100; background:#05090dee; backdrop-filter:blur(4px); align-items:center; justify-content:center;">
+  <div style="background:linear-gradient(180deg,#0d1922,#0a141b); border:1px solid var(--panel-border); border-radius:14px; padding:24px 28px; width:460px; max-width:90vw; max-height:75vh; display:flex; flex-direction:column;">
+    <h2 style="font-family:'Orbitron'; font-size:16px; letter-spacing:2px; color:var(--cyan); margin-bottom:14px;">COMMAND HISTORY</h2>
+    <input type="text" id="history-search" placeholder="Search past commands..." style="width:100%; background:#0a141b; border:1px solid var(--panel-border); border-radius:8px; padding:8px; color:var(--text); margin-bottom:12px;">
+    <div id="history-list" style="overflow-y:auto; flex:1; font-size:13px; color:var(--text-dim);"></div>
+    <button id="history-close-btn" style="margin-top:14px; background:none; border:1px solid var(--panel-border); color:var(--text-dim); border-radius:10px; padding:10px; cursor:pointer;">Close</button>
+  </div>
+</div>
+
+<div id="commands-overlay" style="display:none; position:fixed; inset:0; z-index:100; background:#05090dee; backdrop-filter:blur(4px); align-items:center; justify-content:center;">
+  <div style="background:linear-gradient(180deg,#0d1922,#0a141b); border:1px solid var(--panel-border); border-radius:14px; padding:24px 28px; width:520px; max-width:92vw; max-height:80vh; display:flex; flex-direction:column;">
+    <h2 style="font-family:'Orbitron'; font-size:16px; letter-spacing:2px; color:var(--cyan); margin-bottom:14px;">WHAT YOU CAN SAY</h2>
+    <div id="commands-list" style="overflow-y:auto; flex:1; font-size:13px;"></div>
+    <button id="commands-close-btn" style="margin-top:14px; background:none; border:1px solid var(--panel-border); color:var(--text-dim); border-radius:10px; padding:10px; cursor:pointer;">Close</button>
+  </div>
+</div>
+
+
+
+<div class="topbar">
+  <div class="brand">
+    <h1>{{ assistant_name }}</h1>
+    <span class="status-pill"><span class="status-dot"></span> Online</span>
+  </div>
+  <div class="topbar-center">
+    <div id="clock"><b id="clock-time">--:--:--</b> &nbsp;|&nbsp; <span id="clock-date">-- -- ----</span></div>
+    <div id="ip-display">IP: <b>--</b></div>
+    <div class="version-tag">v{{ version }}</div>
+    <button id="settings-btn" title="Settings" style="background:none;border:1px solid var(--panel-border);color:var(--cyan);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px;">⚙</button>
+    <button id="history-btn" title="Command History" style="background:none;border:1px solid var(--panel-border);color:var(--cyan);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px;">🕘</button>
+    <button id="commands-btn" title="Command List" style="background:none;border:1px solid var(--panel-border);color:var(--cyan);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px;">📜</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- LEFT COLUMN -->
+  <div class="left-col">
+    <div class="panel">
+      <h3>System Stats</h3>
+      <div class="stat-row">
+        <div class="stat-label"><span>CPU Usage</span><span id="cpu-val">--%</span></div>
+        <div class="bar"><div class="bar-fill" id="cpu-bar" style="width:0%"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label"><span>RAM Usage</span><span id="ram-val">--%</span></div>
+        <div class="bar"><div class="bar-fill" id="ram-bar" style="width:0%"></div></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="val" id="ram-gb">--</div><div class="lbl">RAM GB</div></div>
+        <div class="stat-box"><div class="val" id="disk-gb">--</div><div class="lbl">Disk GB</div></div>
+        <div class="stat-box"><div class="val" id="uptime-val">--</div><div class="lbl">Uptime</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Weather</h3>
+      <div class="weather-temp" id="weather-temp">--°C</div>
+      <div class="weather-loc" id="weather-loc">Locating...</div>
+      <div class="weather-cond" id="weather-cond">--</div>
+      <div class="weather-grid">
+        <div class="stat-box"><div class="val" id="weather-humidity">--</div><div class="lbl">Humidity</div></div>
+        <div class="stat-box"><div class="val" id="weather-wind">--</div><div class="lbl">Wind km/h</div></div>
+        <div class="stat-box"><div class="val" id="weather-feels">--</div><div class="lbl">Feels Like</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Audio Spectrum <span class="link-btn" id="audio-toggle">Turn On</span></h3>
+      <canvas id="audio-canvas" width="260" height="60"></canvas>
+    </div>
+
+    <div class="panel">
+      <h3>Camera <span class="link-btn" id="cam-toggle">Turn On</span></h3>
+      <video id="cam-feed" autoplay muted style="width:100%;border-radius:8px;display:none;background:#000;"></video>
+      <div id="cam-off-msg" style="text-align:center;color:var(--text-dim);font-size:13px;padding:24px 0;">Camera is inactive.</div>
+    </div>
+  </div>
+
+  <!-- CENTER COLUMN -->
+  <div class="center-col">
+    <div class="orb-wrap" id="orb">
+      <div class="tick-ring"></div>
+      <div class="wedge-ring"></div>
+      <div class="thin-ring"></div>
+      <div class="wave-ring wave-1"></div>
+      <div class="wave-ring wave-2"></div>
+      <div class="wave-ring wave-3"></div>
+      <div class="hex-shape"></div>
+      <div class="core"></div>
+    </div>
+    <div class="assistant-name">{{ assistant_name }}</div>
+    <div class="assistant-state"><span class="dot"></span> <span id="state-label">Idle — awaiting input</span></div>
+
+    <div class="input-row">
+      <input type="text" id="main-input" placeholder="Type a command or message...">
+      <button class="icon-btn" id="mic-btn" title="Speak a command">🎤</button>
+      <button class="icon-btn" id="main-send" title="Send">➤</button>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="panel convo-panel">
+    <h3>Talk to {{ assistant_name }}</h3>
+    <div class="convo-messages" id="convo-messages"></div>
+    <div class="convo-input">
+      <input type="text" id="convo-input" placeholder="Type a message...">
+      <button class="send-btn" id="convo-send">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const orb = document.getElementById('orb');
+const stateLabel = document.getElementById('state-label');
+const convoMessages = document.getElementById('convo-messages');
+
+function setState(state){
+  orb.classList.remove('thinking','speaking');
+  if(state === 'thinking'){ orb.classList.add('thinking'); stateLabel.textContent = 'Processing request...'; }
+  else if(state === 'speaking'){ orb.classList.add('speaking'); stateLabel.textContent = 'Responding...'; }
+  else { stateLabel.textContent = 'Idle — awaiting input'; }
+}
+
+function addMessage(text, who){
+  const div = document.createElement('div');
+  div.className = 'msg' + (who === 'user' ? ' user' : '');
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  div.innerHTML = `<div>${text}</div><div class="time">${time}</div>`;
+  convoMessages.appendChild(div);
+  convoMessages.scrollTop = convoMessages.scrollHeight;
+}
+
+function speakText(text){
+  if(!('speechSynthesis' in window)) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  const character = VOICE_CHARACTERS[jarvisSettings.voiceCharacter] || VOICE_CHARACTERS.default;
+  utter.rate = character.rate;
+  utter.pitch = character.pitch;
+  utter.volume = ((jarvisSettings.voiceVolume ?? 100) / 100) * (character.volMult || 1);
+  const chosenVoice = getChosenVoice();
+  if(chosenVoice) utter.voice = chosenVoice;
+  setState('speaking');
+  utter.onend = () => setState('idle');
+  window.speechSynthesis.speak(utter);
+}
+
+async function sendMessage(text){
+  if(!text.trim()) return;
+  addMessage(text, 'user');
+  logHistory(text);
+  setState('thinking');
+  try{
+    const res = await fetch('/api/message', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({message:text})
+    });
+    const data = await res.json();
+    addMessage(data.reply, 'assistant');
+    speakText(data.reply);
+    if(data.action === 'open_settings'){
+      openSettings();
+    }
+  }catch(e){
+    addMessage("Connection to the backend failed, sir. Is jarvis_app.py running?", 'assistant');
+    setState('idle');
+  }
+}
+
+document.getElementById('main-send').onclick = () => {
+  const inp = document.getElementById('main-input');
+  sendMessage(inp.value); inp.value = '';
+};
+document.getElementById('main-input').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ sendMessage(e.target.value); e.target.value=''; }
+});
+document.getElementById('convo-send').onclick = () => {
+  const inp = document.getElementById('convo-input');
+  sendMessage(inp.value); inp.value = '';
+};
+document.getElementById('convo-input').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ sendMessage(e.target.value); e.target.value=''; }
+});
+
+// Clock — always uses the browser's real system clock
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clock-time').textContent = now.toLocaleTimeString();
+  document.getElementById('clock-date').textContent = now.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+}
+setInterval(updateClock, 1000); updateClock();
+
+// Stats polling
+async function pollStats(){
+  try{
+    const res = await fetch('/api/stats');
+    const d = await res.json();
+    document.getElementById('cpu-val').textContent = d.cpu_percent + '%';
+    document.getElementById('cpu-bar').style.width = d.cpu_percent + '%';
+    document.getElementById('ram-val').textContent = d.ram_percent + '%';
+    document.getElementById('ram-bar').style.width = d.ram_percent + '%';
+    document.getElementById('ram-gb').textContent = d.ram_used_gb + 'G';
+    document.getElementById('disk-gb').textContent = d.disk_used_gb + 'G';
+  }catch(e){}
+}
+setInterval(pollStats, 4000); pollStats();
+
+async function pollUptime(){
+  try{
+    const res = await fetch('/api/uptime');
+    const d = await res.json();
+    const h = String(Math.floor(d.seconds/3600)).padStart(2,'0');
+    const m = String(Math.floor((d.seconds%3600)/60)).padStart(2,'0');
+    const s = String(d.seconds%60).padStart(2,'0');
+    document.getElementById('uptime-val').textContent = `${h}:${m}:${s}`;
+  }catch(e){}
+}
+setInterval(pollUptime, 1000); pollUptime();
+
+async function loadWeather(){
+  try{
+    const res = await fetch('/api/weather');
+    const d = await res.json();
+    if(d.error) return;
+    document.getElementById('weather-temp').textContent = d.temp_c + '°C';
+    document.getElementById('weather-loc').textContent = d.area;
+    document.getElementById('weather-cond').textContent = d.condition;
+    document.getElementById('weather-humidity').textContent = d.humidity + '%';
+    document.getElementById('weather-wind').textContent = d.wind_kmph;
+    document.getElementById('weather-feels').textContent = d.feels_like_c + '°C';
+  }catch(e){}
+}
+loadWeather(); setInterval(loadWeather, 10*60*1000);
+
+async function loadIp(){
+  try{
+    const res = await fetch('/api/ip');
+    const d = await res.json();
+    document.getElementById('ip-display').innerHTML = `IP: <b>${d.ip}</b>`;
+  }catch(e){}
+}
+loadIp();
+
+// Camera — real browser webcam preview
+let camStream = null;
+document.getElementById('cam-toggle').onclick = async () => {
+  const video = document.getElementById('cam-feed');
+  const offMsg = document.getElementById('cam-off-msg');
+  const toggle = document.getElementById('cam-toggle');
+  if(!camStream){
+    try{
+      camStream = await navigator.mediaDevices.getUserMedia({video:true});
+      video.srcObject = camStream;
+      video.style.display = 'block';
+      offMsg.style.display = 'none';
+      toggle.textContent = 'Turn Off';
+    }catch(e){
+      addMessage('Camera permission was denied or no camera is available, sir.', 'assistant');
+    }
+  } else {
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+    video.style.display = 'none';
+    offMsg.style.display = 'block';
+    toggle.textContent = 'Turn On';
+  }
+};
+
+// Audio spectrum — real microphone input via Web Audio API
+let audioStream = null, audioCtx = null, analyser = null, audioRAF = null;
+const audioCanvas = document.getElementById('audio-canvas');
+const audioCtx2d = audioCanvas.getContext('2d');
+
+function drawAudioIdle(){
+  audioCtx2d.clearRect(0,0,audioCanvas.width,audioCanvas.height);
+  audioCtx2d.fillStyle = '#1c313d';
+  audioCtx2d.fillRect(0, audioCanvas.height/2 - 1, audioCanvas.width, 2);
+}
+drawAudioIdle();
+
+function drawAudioFrame(){
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  audioCtx2d.clearRect(0,0,audioCanvas.width,audioCanvas.height);
+  const barCount = 32;
+  const step = Math.floor(data.length / barCount);
+  const barWidth = audioCanvas.width / barCount;
+  for(let i=0;i<barCount;i++){
+    const v = data[i*step] / 255;
+    const h = Math.max(2, v * audioCanvas.height);
+    audioCtx2d.fillStyle = '#6fe3ff';
+    audioCtx2d.fillRect(i*barWidth+1, audioCanvas.height-h, barWidth-2, h);
+  }
+  audioRAF = requestAnimationFrame(drawAudioFrame);
+}
+
+document.getElementById('audio-toggle').onclick = async () => {
+  const toggle = document.getElementById('audio-toggle');
+  if(!audioStream){
+    try{
+      audioStream = await navigator.mediaDevices.getUserMedia({audio:true});
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(audioStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      source.connect(analyser);
+      drawAudioFrame();
+      toggle.textContent = 'Turn Off';
+    }catch(e){
+      addMessage('Microphone permission was denied, sir.', 'assistant');
+    }
+  } else {
+    cancelAnimationFrame(audioRAF);
+    audioStream.getTracks().forEach(t => t.stop());
+    audioCtx.close();
+    audioStream = null;
+    drawAudioIdle();
+    toggle.textContent = 'Turn On';
+  }
+};
+
+// Voice input — speak a command instead of typing it
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micBtn = document.getElementById('mic-btn');
+let recognition = null;
+let micListening = false;
+
+if (SpeechRecognitionAPI) {
+  recognition = new SpeechRecognitionAPI();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = (event) => {
+    const heard = event.results[0][0].transcript;
+    const inputEl = document.getElementById('main-input');
+    inputEl.value = heard;
+    sendMessage(heard);
+    inputEl.value = '';
+  };
+
+  recognition.onerror = () => {
+    addMessage("I couldn't hear that clearly, sir.", 'assistant');
+  };
+
+  recognition.onend = () => {
+    micListening = false;
+    micBtn.classList.remove('mic-active');
+    stateLabel.textContent = 'Idle — awaiting input';
+  };
+
+  micBtn.onclick = () => {
+    if (micListening) {
+      recognition.stop();
+      return;
+    }
+    micListening = true;
+    micBtn.classList.add('mic-active');
+    stateLabel.textContent = 'Listening...';
+    recognition.start();
+  };
+} else {
+  micBtn.style.display = 'none';
+}
+
+// =========================================
+// SETTINGS (persisted in localStorage; applied at load / on restart)
+// =========================================
+const DEFAULT_SETTINGS = {
+  orbScale: 100, animSpeed: 100, voiceVolume: 100, voiceURI: "", voiceCharacter: "default",
+  theme: "cyan", orbStyle: "reactor", entranceStyle: "slide", wakeWord: false,
+};
+let jarvisSettings = { ...DEFAULT_SETTINGS };
+
+const THEMES = {
+  cyan:    { label: "Cyan (default)",   cyan: "#6fe3ff", amber: "#ffb15f" },
+  amber:   { label: "Amber — Ultron",   cyan: "#ffb15f", amber: "#ff6b4a" },
+  green:   { label: "Matrix Green",     cyan: "#5dff8f", amber: "#c8ff5d" },
+  crimson: { label: "Crimson",          cyan: "#ff5f6b", amber: "#ff9d5f" },
+  purple:  { label: "Violet",           cyan: "#b98fff", amber: "#ff8ff0" },
+  ocean:   { label: "Deep Ocean Blue",  cyan: "#4fa8ff", amber: "#5fd0ff" },
+  gold:    { label: "Gold",             cyan: "#ffd75f", amber: "#ffb15f" },
+  teal:    { label: "Teal",             cyan: "#4fe6c8", amber: "#8fffe0" },
+  magenta: { label: "Magenta",          cyan: "#ff5fd0", amber: "#ff9dff" },
+  mono:    { label: "Monochrome White", cyan: "#e6f2f7", amber: "#a8bcc4" },
+};
+
+const ORB_STYLES = {
+  reactor: "Reactor (default) — layered rings + core",
+  sphere:  "Sphere — plain glowing orb",
+  rings:   "Rings — concentric outlines",
+  hex:     "Hex — rotating hexagon",
+  wave:    "Wave — sonar-style pulses",
+  minimal: "Minimal — small glowing dot",
+};
+
+const VOICE_CHARACTERS = {
+  default: { label: "Default", pitch: 1,   rate: 1 },
+  deep:    { label: "Deep",           pitch: 0.5, rate: 0.85 },
+  high:    { label: "High / Chipmunk",pitch: 1.8, rate: 1.15 },
+  robot:   { label: "Robot",          pitch: 0.3, rate: 0.95 },
+  kid:     { label: "Kid",            pitch: 1.6, rate: 1.05 },
+  fast:    { label: "Fast Talker",    pitch: 1.05,rate: 1.6 },
+  slow:    { label: "Slow & Calm",    pitch: 0.9, rate: 0.75 },
+  movie:   { label: "Movie Trailer",  pitch: 0.6, rate: 0.8 },
+  alien:   { label: "Alien",          pitch: 1.9, rate: 0.7 },
+  whisper: { label: "Whisper",        pitch: 1.1, rate: 0.9, volMult: 0.5 },
+};
+
+function applyTheme(themeName){
+  const t = THEMES[themeName] || THEMES.cyan;
+  document.documentElement.style.setProperty('--cyan', t.cyan);
+  document.documentElement.style.setProperty('--amber', t.amber);
+  document.documentElement.style.setProperty('--cyan-dim', t.cyan + '55');
+  document.documentElement.style.setProperty('--cyan-faint', t.cyan + '22');
+}
+
+function applyOrbStyle(styleName){
+  const orbEl = document.getElementById('orb');
+  Object.keys(ORB_STYLES).forEach(s => orbEl.classList.remove('style-' + s));
+  orbEl.classList.add('style-' + (styleName || 'reactor'));
+}
+
+function applyEntranceClass(styleName){
+  document.body.classList.remove('entrance-assemble', 'entrance-fade');
+  if(styleName === 'assemble') document.body.classList.add('entrance-assemble');
+  if(styleName === 'fade') document.body.classList.add('entrance-fade');
+}
+
+function loadSettings(){
+  try{
+    const saved = JSON.parse(localStorage.getItem('jarvis_settings') || '{}');
+    jarvisSettings = { ...DEFAULT_SETTINGS, ...saved };
+  }catch(e){
+    jarvisSettings = { ...DEFAULT_SETTINGS };
+  }
+  document.documentElement.style.setProperty('--orb-scale', jarvisSettings.orbScale / 100);
+  document.documentElement.style.setProperty('--anim-mult', jarvisSettings.animSpeed / 100);
+  applyTheme(jarvisSettings.theme);
+  applyOrbStyle(jarvisSettings.orbStyle);
+  applyEntranceClass(jarvisSettings.entranceStyle);
+}
+loadSettings();
+
+function getChosenVoice(){
+  if(!jarvisSettings.voiceURI) return null;
+  const voices = window.speechSynthesis.getVoices();
+  return voices.find(v => v.voiceURI === jarvisSettings.voiceURI) || null;
+}
+
+function populateVoiceList(){
+  const select = document.getElementById('setting-voice-select');
+  const voices = window.speechSynthesis.getVoices();
+  if(!voices.length) return;
+  select.innerHTML = '<option value="">System default</option>';
+  voices.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.voiceURI;
+    opt.textContent = `${v.name} (${v.lang})`;
+    if(v.voiceURI === jarvisSettings.voiceURI) opt.selected = true;
+    select.appendChild(opt);
+  });
+}
+if('speechSynthesis' in window){
+  window.speechSynthesis.onvoiceschanged = populateVoiceList;
+  populateVoiceList();
+}
+
+function populateThemeSelect(){
+  const select = document.getElementById('setting-theme');
+  select.innerHTML = Object.entries(THEMES).map(([k,t]) => `<option value="${k}">${t.label}</option>`).join('');
+}
+
+function populateVoiceCharacterSelect(){
+  const select = document.getElementById('setting-voice-character');
+  select.innerHTML = Object.entries(VOICE_CHARACTERS).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('');
+}
+
+function renderOrbPreviewSwatch(styleName){
+  const box = document.getElementById('orb-style-preview');
+  box.innerHTML = `<div class="orb-wrap style-${styleName}" style="width:90px;height:90px;transform:scale(0.4);">
+      <div class="tick-ring"></div><div class="wedge-ring"></div><div class="thin-ring"></div>
+      <div class="wave-ring wave-1"></div><div class="wave-ring wave-2"></div><div class="wave-ring wave-3"></div>
+      <div class="hex-shape"></div><div class="core"></div>
+    </div>`;
+}
+
+function populateOrbStyleSelect(){
+  const select = document.getElementById('setting-orb-style');
+  select.innerHTML = Object.entries(ORB_STYLES).map(([k,label]) => `<option value="${k}">${label}</option>`).join('');
+  select.addEventListener('change', e => renderOrbPreviewSwatch(e.target.value));
+}
+
+const settingsOverlay = document.getElementById('settings-overlay');
+
+function openSettings(){
+  document.getElementById('setting-orb-scale').value = jarvisSettings.orbScale;
+  document.getElementById('orb-scale-val').textContent = jarvisSettings.orbScale + '%';
+  document.getElementById('setting-anim-speed').value = jarvisSettings.animSpeed;
+  document.getElementById('anim-speed-val').textContent =
+    jarvisSettings.animSpeed < 90 ? 'Faster' : jarvisSettings.animSpeed > 110 ? 'Slower' : 'Normal';
+  document.getElementById('setting-voice-volume').value = jarvisSettings.voiceVolume;
+  document.getElementById('voice-volume-val').textContent = jarvisSettings.voiceVolume + '%';
+  document.getElementById('setting-theme').value = jarvisSettings.theme;
+  document.getElementById('setting-voice-character').value = jarvisSettings.voiceCharacter;
+  document.getElementById('setting-orb-style').value = jarvisSettings.orbStyle;
+  document.getElementById('setting-entrance-style').value = jarvisSettings.entranceStyle;
+  document.getElementById('setting-wake-word').checked = jarvisSettings.wakeWord;
+  renderOrbPreviewSwatch(jarvisSettings.orbStyle);
+  populateVoiceList();
+  settingsOverlay.style.display = 'flex';
+  fetch('/api/lan_url').then(r => r.json()).then(d => {
+    document.getElementById('lan-url-display').textContent = d.url;
+    const picker = document.getElementById('lan-ip-picker');
+    picker.innerHTML = (d.candidates || []).map(c =>
+      `<option value="${c.ip}">${c.ip} — ${c.adapter}${c.likely ? '' : ' (unlikely)'}</option>`
+    ).join('');
+  }).catch(() => {});
+  fetch('/api/autostart').then(r => r.json()).then(d => {
+    document.getElementById('setting-autostart').checked = d.enabled;
+    document.getElementById('autostart-note').textContent =
+      d.frozen ? 'Starts JARVIS automatically when Windows logs in' : 'Only works from the built .exe, not python jarvis_app.py';
+  }).catch(() => {});
+}
+
+populateThemeSelect();
+populateVoiceCharacterSelect();
+populateOrbStyleSelect();
+
+document.getElementById('settings-btn').onclick = openSettings;
+document.getElementById('settings-close-btn').onclick = () => { settingsOverlay.style.display = 'none'; };
+
+document.getElementById('lan-ip-picker').addEventListener('change', e => {
+  document.getElementById('lan-url-display').textContent = `http://${e.target.value}:5000`;
+});
+
+document.getElementById('setting-orb-scale').addEventListener('input', e => {
+  document.getElementById('orb-scale-val').textContent = e.target.value + '%';
+});
+document.getElementById('setting-anim-speed').addEventListener('input', e => {
+  const v = e.target.value;
+  document.getElementById('anim-speed-val').textContent = v < 90 ? 'Faster' : v > 110 ? 'Slower' : 'Normal';
+});
+document.getElementById('setting-voice-volume').addEventListener('input', e => {
+  document.getElementById('voice-volume-val').textContent = e.target.value + '%';
+});
+
+document.getElementById('test-voice-btn').onclick = () => {
+  const uri = document.getElementById('setting-voice-select').value;
+  const charKey = document.getElementById('setting-voice-character').value;
+  const character = VOICE_CHARACTERS[charKey] || VOICE_CHARACTERS.default;
+  const utter = new SpeechSynthesisUtterance("Hello, sir. This is how I sound.");
+  utter.volume = (document.getElementById('setting-voice-volume').value / 100) * (character.volMult || 1);
+  utter.pitch = character.pitch;
+  utter.rate = character.rate;
+  const voices = window.speechSynthesis.getVoices();
+  const v = voices.find(v => v.voiceURI === uri);
+  if(v) utter.voice = v;
+  window.speechSynthesis.speak(utter);
+};
+
+document.getElementById('preview-entrance-btn').onclick = () => {
+  const style = document.getElementById('setting-entrance-style').value;
+  const box = document.getElementById('entrance-preview-box');
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div class="preview-topbar" style="position:absolute;top:6px;left:6px;right:6px;height:10px;background:var(--cyan-dim);border-radius:4px;"></div>
+    <div class="preview-left" style="position:absolute;bottom:6px;left:6px;width:60px;height:40px;background:var(--cyan-dim);border-radius:4px;"></div>
+    <div class="preview-right" style="position:absolute;bottom:6px;right:6px;width:60px;height:40px;background:var(--cyan-dim);border-radius:4px;"></div>
+    <div class="preview-orb" style="position:absolute;top:50%;left:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan-dim);"></div>
+  `;
+  const topbar = box.querySelector('.preview-topbar');
+  const left = box.querySelector('.preview-left');
+  const right = box.querySelector('.preview-right');
+  const orb = box.querySelector('.preview-orb');
+  const anims = {
+    slide:    { topbar:['translateY(-20px)','translateY(0)'], left:['translateX(-70px)','translateX(0)'], right:['translateX(70px)','translateX(0)'], orb:['scale(0)','scale(1)'], dur:'1s' },
+    assemble: { topbar:['translate(-60px,-30px)','translate(0,0)'], left:['translate(-60px,30px)','translate(0,0)'], right:['translate(60px,-30px)','translate(0,0)'], orb:['scale(0) rotate(-30deg)','scale(1) rotate(0)'], dur:'0.6s' },
+    fade:     { topbar:['translateY(14px)','translateY(0)'], left:['translateY(14px)','translateY(0)'], right:['translateY(14px)','translateY(0)'], orb:['translateY(14px) scale(0.85)','translateY(0) scale(1)'], dur:'1.1s' },
+  };
+  const a = anims[style] || anims.slide;
+  [[topbar,a.topbar],[left,a.left],[right,a.right],[orb,a.orb]].forEach(([el, [from,to]], i) => {
+    el.style.opacity = 0;
+    el.style.transform = from;
+    el.animate([{ transform: from, opacity:0 }, { transform: to, opacity:1 }], {
+      duration: parseFloat(a.dur) * 1000, delay: i * 120, fill: 'forwards', easing: 'cubic-bezier(.22,.8,.3,1)'
+    });
+  });
+};
+
+document.getElementById('settings-save-btn').onclick = () => {
+  jarvisSettings = {
+    orbScale: Number(document.getElementById('setting-orb-scale').value),
+    animSpeed: Number(document.getElementById('setting-anim-speed').value),
+    voiceVolume: Number(document.getElementById('setting-voice-volume').value),
+    voiceURI: document.getElementById('setting-voice-select').value,
+    voiceCharacter: document.getElementById('setting-voice-character').value,
+    theme: document.getElementById('setting-theme').value,
+    orbStyle: document.getElementById('setting-orb-style').value,
+    entranceStyle: document.getElementById('setting-entrance-style').value,
+    wakeWord: document.getElementById('setting-wake-word').checked,
+  };
+  localStorage.setItem('jarvis_settings', JSON.stringify(jarvisSettings));
+  // Theme and orb style can preview immediately; size/speed/entrance-style/wake word need restart
+  applyTheme(jarvisSettings.theme);
+  applyOrbStyle(jarvisSettings.orbStyle);
+
+  const autostartWanted = document.getElementById('setting-autostart').checked;
+  fetch('/api/autostart', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({enabled: autostartWanted})
+  }).catch(() => {});
+
+  settingsOverlay.style.display = 'none';
+  addMessage("Settings saved, sir. Restart the app for size, speed, and wake word changes to fully apply.", 'assistant');
+};
+
+document.getElementById('restart-app-btn').onclick = () => {
+  window.location.reload();
+};
+
+// =========================================
+// COMMAND HISTORY
+// =========================================
+function logHistory(text){
+  try{
+    const hist = JSON.parse(localStorage.getItem('jarvis_history') || '[]');
+    hist.unshift({ text, time: new Date().toLocaleString() });
+    localStorage.setItem('jarvis_history', JSON.stringify(hist.slice(0, 200)));
+  }catch(e){}
+}
+
+function renderHistory(filter){
+  const list = document.getElementById('history-list');
+  let hist = [];
+  try{ hist = JSON.parse(localStorage.getItem('jarvis_history') || '[]'); }catch(e){}
+  if(filter){
+    hist = hist.filter(h => h.text.toLowerCase().includes(filter.toLowerCase()));
+  }
+  if(!hist.length){
+    list.innerHTML = '<div style="padding:12px 0;">No commands yet, sir.</div>';
+    return;
+  }
+  list.innerHTML = hist.map(h =>
+    `<div style="padding:8px 0;border-bottom:1px solid var(--panel-border);">
+       <div style="color:var(--text);">${h.text}</div>
+       <div style="font-size:10px;margin-top:2px;">${h.time}</div>
+     </div>`
+  ).join('');
+}
+
+const historyOverlay = document.getElementById('history-overlay');
+document.getElementById('history-btn').onclick = () => {
+  renderHistory('');
+  document.getElementById('history-search').value = '';
+  historyOverlay.style.display = 'flex';
+};
+document.getElementById('history-close-btn').onclick = () => { historyOverlay.style.display = 'none'; };
+document.getElementById('history-search').addEventListener('input', e => renderHistory(e.target.value));
+
+// =========================================
+// COMMANDS REFERENCE
+// =========================================
+const COMMAND_GROUPS = [
+  { title: "System", items: [
+    "what time is it", "what's the date", "what's my ip", "what version are you",
+    "lock my pc / lock computer", "shutdown my pc", "restart my pc", "sleep my pc",
+    "change password to ___ (asks for confirmation)",
+  ]},
+  { title: "Volume & Brightness", items: [
+    "volume up / volume down", "mute / unmute", "set volume to 50",
+    "brightness up / brightness down", "set brightness to 70",
+  ]},
+  { title: "Media", items: [ "play music / pause music", "next song", "previous song", "stop music" ]},
+  { title: "Files & Apps", items: [
+    "create folder named ___", "transfer file X to Y", "open notepad / calculator / google",
+    "open youtube", "open [channel name] in youtube", "close ___ / kill ___",
+  ]},
+  { title: "Notes & Memory", items: [
+    "remember that ___", "take a note: ___", "read my notes",
+  ]},
+  { title: "Tasks & Reminders", items: [
+    "add task ___", "what's on my list", "complete task ___",
+    "remind me in 10 minutes to ___", "remind me tomorrow at 5pm to ___",
+  ]},
+  { title: "Quick Answers", items: [
+    "calculate 12 * 7", "convert 10 miles to km", "define ubiquitous",
+  ]},
+  { title: "Utilities", items: [
+    "take a screenshot", "weather / weather in [city]",
+    "copy ___ to clipboard", "read clipboard", "wifi on / wifi off",
+  ]},
+  { title: "JARVIS Itself", items: [
+    "who made you", "open settings", '"Hey JARVIS, ___" (if wake word is enabled)',
+    "open chrome and then take a screenshot (chains commands)",
+  ]},
+];
+
+function renderCommands(){
+  document.getElementById('commands-list').innerHTML = COMMAND_GROUPS.map(g => `
+    <div style="margin-bottom:16px;">
+      <div style="color:var(--cyan); font-size:12px; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;">${g.title}</div>
+      ${g.items.map(i => `<div style="color:var(--text-dim); padding:4px 0; border-bottom:1px solid var(--panel-border);">"${i}"</div>`).join('')}
+    </div>
+  `).join('');
+}
+
+const commandsOverlay = document.getElementById('commands-overlay');
+document.getElementById('commands-btn').onclick = () => {
+  renderCommands();
+  commandsOverlay.style.display = 'flex';
+};
+document.getElementById('commands-close-btn').onclick = () => { commandsOverlay.style.display = 'none'; };
+
+// =========================================
+// CONFIRMATION CHIME (synthesized, no audio file needed)
+// =========================================
+function playChime(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.5);
+  }catch(e){}
+}
+
+// =========================================
+// WAKE WORD ("Hey JARVIS") — continuous background listening
+// =========================================
+let wakeRecognition = null;
+let wakeActive = false;
+
+function startWakeWordListening(){
+  if(!SpeechRecognitionAPI || wakeActive) return;
+  wakeRecognition = new SpeechRecognitionAPI();
+  wakeRecognition.lang = 'en-US';
+  wakeRecognition.continuous = true;
+  wakeRecognition.interimResults = false;
+  wakeActive = true;
+
+  wakeRecognition.onresult = (event) => {
+    const last = event.results[event.results.length - 1][0].transcript.toLowerCase();
+    if(last.includes('jarvis')){
+      const command = last.split('jarvis').slice(1).join('jarvis').trim();
+      if(command) sendMessage(command);
+    }
+  };
+  wakeRecognition.onerror = () => {};
+  wakeRecognition.onend = () => {
+    if(wakeActive){ try{ wakeRecognition.start(); }catch(e){} } // auto-restart to stay "always on"
+  };
+  try{ wakeRecognition.start(); }catch(e){}
+}
+
+function stopWakeWordListening(){
+  wakeActive = false;
+  if(wakeRecognition){ try{ wakeRecognition.stop(); }catch(e){} }
+}
+
+// Prelaunch — dashboard stays hidden until the first message is sent
+const prelaunchBox = document.getElementById('prelaunch');
+const prelaunchInput = document.getElementById('prelaunch-input');
+
+function launchDashboard(firstMessage){
+  document.body.classList.add('launched');
+  prelaunchBox.classList.add('hidden');
+  playChime();
+  if(jarvisSettings.wakeWord) startWakeWordListening();
+  const orbFinishDelay = 3600 * (jarvisSettings.animSpeed / 100); // matches the orb's calc()'d delay+duration
+  setTimeout(() => {
+    fetch('/api/greeting').then(r => r.json()).then(d => {
+      addMessage(d.greeting, 'assistant');
+    }).catch(() => {
+      addMessage(`Hello, I am {{ assistant_name }}, version {{ version }}. How can I assist you today, sir?`, 'assistant');
+    });
+    if (firstMessage && firstMessage.trim()) {
+      sendMessage(firstMessage);
+    }
+  }, orbFinishDelay);
+}
+
+prelaunchInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && prelaunchInput.value.trim()) {
+    launchDashboard(prelaunchInput.value.trim());
+  }
+});
+
+// Greeting (moved into launchDashboard — no longer fires on page load)
+</script>
+</body>
+</html>
